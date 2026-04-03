@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ภาพรวมรายได้ ค่าใช้จ่าย และ EBITDA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Sarabun', sans-serif;
+        }
+        /* Custom styles for main active button state */
+        .btn-active {
+            box-shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        /* --- (UX/UI 1) --- */
+        /* Custom styles for active chart toggle button state */
+        .btn-chart-active {
+            box-shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+            font-weight: 600;
+        }
+        /* --- (End UX/UI 1) --- */
+
+        /* --- (UX/UI 4) --- */
+        /* Custom styles for select dropdowns */
+        select {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%236b7280%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20class%3D%22feather%20feather-chevron-down%22%3E%3Cpath%20d%3D%22m6%209%206%206%206-6%22%2F%3E%3C%2Fsvg%3E');
+            background-position: right 0.5rem center;
+            background-repeat: no-repeat;
+            background-size: 1.25em;
+            padding-right: 2.5rem; /* Make space for the icon */
+        }
+        /* Fix for disabled state */
+        select:disabled {
+            background-image: none;
+            background-color: #f3f4f6; /* bg-gray-100 */
+        }
+        /* --- (End UX/UI 4) --- */
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen py-2 sm:py-4 md:py-6 px-4 sm:px-6 md:px-10 flex items-center justify-center">
+
+    <div class="max-w-4xl mx-auto bg-white rounded-xl shadow-2xl overflow-hidden">
+        <div id="topBanner" class="text-white p-4 sm:p-6 text-center transition-colors duration-500 ease-in-out">
+            <h1 class="text-3xl sm:text-4xl font-bold mb-2" id="mainHeaderTitle">ภาพรวม</h1>
+            <p class="text-lg sm:text-xl opacity-90" id="mainHeaderPeriodInfo">ข้อมูลรายเดือน</p>
+        </div>
+
+        <div class="p-6 sm:p-8 pb-0">
+            <!-- --- (New Feature 1) --- -->
+            <div class="flex flex-col sm:flex-row justify-center items-center mb-6 space-y-4 sm:space-y-0 sm:space-x-2 md:space-x-4">
+                <button id="showSalesButton" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 sm:px-6 rounded-lg shadow-md transition duration-300 ease-in-out transform hover:scale-105 w-full sm:w-auto">
+                    📈 รายได้
+                </button>
+                <button id="showExpensesButton" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 sm:px-6 rounded-lg shadow-md transition duration-300 ease-in-out transform hover:scale-105 w-full sm:w-auto">
+                    📉 ค่าใช้จ่าย
+                </button>
+                <button id="showEBITDAButton" class="bg-purple-500 hover:bg-purple-600 text-white font-bold py-2 px-4 sm:px-6 rounded-lg shadow-md transition duration-300 ease-in-out transform hover:scale-105 w-full sm:w-auto">
+                    📊 EBITDA
+                </button>
+                <!-- New Button -->
+                <button id="showCompareButton" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 sm:px-6 rounded-lg shadow-md transition duration-300 ease-in-out transform hover:scale-105 w-full sm:w-auto">
+                    🆚 เทียบรายรับ-รายจ่าย
+                </button>
+            </div>
+            <!-- --- (End New Feature 1) --- -->
+
+
+            <div class="flex flex-col sm:flex-row justify-between items-center mb-4 space-y-4 sm:space-y-0 sm:space-x-4">
+                <div class="flex items-center space-x-2 w-full sm:w-auto">
+                    <label for="categorySelect" class="text-gray-700 text-sm font-medium whitespace-nowrap" id="categorySelectLabel">เลือกประเภท:</label>
+                    <select id="categorySelect" class="block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:shadow-md text-gray-700 text-sm">
+                        </select>
+                </div>
+                <div class="flex items-center space-x-2 w-full sm:w-auto">
+                    <label for="periodLengthSelect" class="text-gray-700 text-sm font-medium whitespace-nowrap">เลือกจำนวนเดือน:</label>
+                    <select id="periodLengthSelect" class="block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:shadow-md text-gray-700 text-sm">
+                        </select>
+                </div>
+                <div class="flex items-center space-x-2 w-full sm:w-auto">
+                    <label for="periodSelect" class="text-gray-700 text-sm font-medium whitespace-nowrap">เลือกช่วงเวลา:</label>
+                    <select id="periodSelect" class="block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:shadow-md text-gray-700 text-sm">
+                        </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 p-6 sm:p-8 pt-0">
+            <div class="bg-white rounded-lg shadow-md p-5 border border-gray-200">
+                <p class="text-xs text-gray-500 font-medium" id="totalValuePeriodLabel">ยอดรวม</p>
+                <p class="text-xl sm:text-2xl font-bold text-blue-700 mt-1" id="totalValueLatestPeriod">💰 0 บาท</p>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-5 border border-gray-200">
+                <p class="text-xs text-gray-500 font-medium" id="avgValuePeriodLabel">เฉลี่ยต่อเดือน</p>
+                <p class="text-xl sm:text-2xl font-bold text-indigo-700 mt-1" id="avgMonthlyValueLatestPeriod">💸 0 บาท</p>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-5 border border-gray-200">
+                <p class="text-xs text-gray-500 font-medium" id="yoyGrowthPeriodLabel">การเติบโต YoY</p>
+                <p class="text-xl sm:text-2xl font-bold mt-1" id="yoyGrowth">0%</p>
+            </div>
+        </div>
+
+        <div class="p-6 sm:p-8 pt-0">
+            <div class="bg-white rounded-lg shadow-md p-6 border border-gray-200">
+                <div class="flex flex-col sm:flex-row justify-between items-center mb-4">
+                    <h2 class="text-xl sm:text-2xl font-semibold text-gray-800 mb-4 sm:mb-0" id="chartTitle">แนวโน้มรายเดือน</h2>
+                    <div class="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2">
+                        <button id="toggleChartButton" class="text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-300 ease-in-out transform hover:scale-105 bg-blue-500 hover:bg-blue-600">
+                            แสดงการเติบโต YoY รายเดือน
+                        </button>
+                        <button id="showPieChartButton" class="text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-300 ease-in-out transform hover:scale-105 hidden bg-orange-500 hover:bg-orange-600">
+                            แสดง Pie Chart
+                        </button>
+                        <button id="showUtilitiesDetailButton" class="text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-300 ease-in-out transform hover:scale-105 hidden bg-purple-500 hover:bg-purple-600">
+                            แสดงรายละเอียดค่าสาธารณูปโภค
+                        </button>
+                    </div>
+                </div>
+                <div class="relative h-56 sm:h-72 md:h-88">
+                    <canvas id="monthlyChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pie Charts Section -->
+        <div id="pieChartsSection" class="p-6 sm:p-8 pt-0 hidden">
+            <div class="bg-white rounded-lg shadow-md p-6 border border-gray-200 mb-6">
+                <h2 id="pieChartSectionMainTitle" class="text-xl sm:text-2xl font-semibold text-gray-800 mb-4">สัดส่วนรายได้/ค่าใช้จ่ายตามหมวดหมู่</h2>
+                <div class="flex flex-col lg:flex-row justify-between items-start space-y-8 lg:space-y-0 lg:space-x-8">
+                    <!-- Container for the dynamic Pie Chart -->
+                    <div id="dynamicPieChartContainer" class="relative w-full lg:w-1/2 h-64 flex-shrink-0">
+                        <canvas id="revenuePieChart" class="w-full h-full"></canvas>
+                        <p id="revenuePieChartTitle" class="text-center text-lg font-medium text-gray-700 mt-2"></p>
+                        <canvas id="expensePieChart" class="w-full h-full hidden"></canvas>
+                        <p id="expensePieChartTitle" class="text-center text-lg font-medium text-gray-700 mt-2 hidden"></p>
+                    </div>
+
+                    <!-- Table for Pie Chart Details -->
+                    <div id="pieChartDetailTableContainer" class="w-full lg:w-1/2">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-3">รายละเอียดตามหมวดหมู่:</h3>
+                        <div class="overflow-x-auto rounded-lg shadow-sm border border-gray-200">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                            หมวดหมู่
+                                        </th>
+                                        <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                            มูลค่า
+                                        </th>
+                                        <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                            สัดส่วน (%)
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pieChartDetailTableBody" class="bg-white divide-y divide-gray-200">
+                                    <!-- Table rows will be inserted here by JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- End Pie Charts Section -->
+
+    </div>
+
+    <script>
+        // ===================================
+        // 1. CONFIGURATION & DATA
+        // ===================================
+        const THAI_YEAR_OFFSET = 543;
+        const OCTOBER_MONTH_INDEX = 9; // October is the 10th month, 0-indexed is 9
+
+        // Full month names for dynamic period labeling
+        const monthNamesFull = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+
+        // --- Revenue Data ---
+        const allSalesData = {
+            'meetingRoom': {
+                '2022_full': [0, 51540.00, 143910.00, 0, 21000.00, 124580.00, 38040.00, 265720.00, 192560.00, 133400.00, 106080.00, 223020.00], 
+                '2023_full': [176520, 177820, 215040, 85560, 186582, 192960, 199140, 217280, 209860, 152120, 337420, 309780], 
+                '2024_full': [346490, 318300, 363240, 415840, 283800, 383980, 359380, 561140, 28140, 282740, 214220, 78760], 
+                '2025_full': [353000, 375680, 374420, 200340, 349320, 470220, 417160, 290140, 350120] // Jan-Sep 2025 
+            },
+            'parking': {
+                '2022_full': [31410.00, 43070.00, 30170.00, 35030.00, 37000.00, 48730.00, 92010.00, 267540.00, 531410.00, 528080.00, 378580.00, 468240.00], 
+                '2023_full': [662640, 484460, 603690, 251050, 379684, 456530, 379600, 382940, 584480, 589710, 602240, 699210],
+                '2024_full': [740830, 643570, 897941, 406240, 452400, 547930, 520340, 635230, 1085490, 534810, 541900, 725790],
+                '2025_full': [634940, 512450, 1070520, 605610, 513060, 699570, 540880, 500060, 1140750]
+            },
+            'rentalSpace': {
+                '2022_full': [182608.34, 191648.92, 247412.55, 155568.75, 257914.30, 208388.68, 245531.21, 280304.10, 245270.34, 349298.90, 408447.30, 371519.39], 
+                '2023_full': [399478.32, 274757.78, 365960.15, 325480.8, 379303.46, 393445.75, 294256.10, 290516.59, 378409.41, 344781.22, 469307.52, 268282.76],
+                '2024_full': [412242.66, 266373.35, 460468.25, 419805.6, 442255.92, 318310.67, 347658.92, 317936.13, 330660.99, 379577.72, 413884.21, 306954.04], 
+                '2025_full': [365606.09, 426757.17, 291310.48, 363373.71, 413887.64, 390352.99, 299481.47, 349772.65, 381737.21]
+            },
+            'otherRevenue': {
+                '2022_full': [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+                '2023_full': [0, 0, 0, 0, 48150, 0, 0, 57780, 0, 0, 15247.50, 56000], 
+                '2024_full': [0, 6955, 0, 0, 0, 0, 0, 0, 0, 0, 0, 68562.39], 
+                '2025_full': [0, 0, 0, 0, 0, 0, 0, 0, 0] 
+            }
+        };
+
+        // --- Dynamic Year Calculation (REFACTOR) ---
+        const allYearKeys = Object.keys(allSalesData.meetingRoom);
+        const availableYears = [...new Set(allYearKeys.map(k => parseInt(k.split('_')[0])))].sort((a, b) => a - b);
+        const LATEST_DATA_YEAR = availableYears[availableYears.length - 1]; 
+
+        // Revenue categories for dropdown
+        const salesCategories = [
+            { id: 'meetingRoom', name: 'รายได้ห้องประชุม' },
+            { id: 'parking', name: 'รายได้ที่จอดรถ' },
+            { id: 'rentalSpace', name: 'รายได้ค่าเช่าพื้นที่' },
+            { id: 'otherRevenue', name: 'รายได้อื่นๆ' },
+            { id: 'total', name: 'รายได้รวมทั้งหมด' }
+        ];
+
+        // --- Expenses Data ---
+        const rawElectricityData = {
+            '2022_full': [100118.86, 116248.96, 153119.43, 107753.60, 130060.05, 259343.3, 138625.05, 193943.90, 203372.63, 219567.68, 193954.04, 175745.97],
+            '2023_full': [206398.99, 204501.71, 265167.70, 211292.70, 229262.37, 210482.94, 215992.10, 222813.79, 105873.58, 164811.04, 144724.37, 126981.17], 
+            '2024_full': [174281.92, 144202.53, 167282.39, 175581.58, 170910.62, 152219.36, 132657.00, 181858.12, 133564.36, 151127.23, 151321.79, 113535.84], 
+            '2025_full': [120033.46, 140932.97, 169011.82, 168574.39, 166441.88, 158979.99, 156585.63, 147486.17, 164703.14] 
+        };
+        const rawWaterData = {
+            '2022_full': [11375, 9350, 10550, 10300, 8850, 8700, 9200, 9675, 10100, 13675, 10650, 11000],
+            '2023_full': [11450, 10425, 11175, 10550, 11275, 12650, 13750, 15200, 15750, 17100.00, 14050.00, 16525.00], 
+            '2024_full': [17800.00, 17675.00, 20575.00, 19375.00, 16575.00, 12850.00, 12175.00, 16800.00, 19750, 20575.00, 17975.00, 17175.00], 
+            '2025_full': [19607.75, 18109.75, 23486.50, 19393.75, 19420.50, 19019.25, 20490.50, 21052.25, 20651] 
+        };
+        const rawTelephoneData = {
+            '2022_full': [640.93, 640.93, 640.93, 640.93, 640.93, 640.93, 640.93, 640.93, 640.93, 640.93, 640.93, 640.93],
+            '2023_full': [640.93, 640.93, 640.93, 640.93, 640.93, 640.93, 640.93, 640.93, 640.93, 640.93, 640.93, 640.93],
+            '2024_full': [640.93, 640.93, 640.93, 640.93, 640.93, 640.93, 640.93, 640.93, 640.93, 643.6, 640.93, 640.93],
+            '2025_full': [640.93, 640.93, 640.93, 640.93, 640.93, 640.93, 640.93, 640.93, 640.93] 
+        };
+
+        const allExpensesData = {
+            'utilities': { '2022_full': [], '2023_full': [], '2024_full': [], '2025_full': [] },
+            'housekeeperSalary': {
+                '2022_full': [123264, 116200, 116200, 116200, 116200, 116200, 116200, 116200, 116200, 116200, 116200, 116200],
+                '2023_full': [116200, 124083.33, 124083.33, 124083.33, 124083.33, 124083.33, 124083.33, 124083.33, 124083.33, 124083.33, 124083.33, 124083.33], 
+                '2024_full': [124083.33, 139635.00, 139635.00, 139635.00, 139635.00, 139635.00, 139635.00, 139635.00, 139635.00, 139635.00, 139635.00, 139635.00], 
+                '2025_full': [139635.00, 86670.00, 86670.00, 86670.00, 86670.00,86670.00,86670.00,86670.00,86670.00] 
+            },
+            'securityGuardSalary': {
+                '2022_full': [350000, 350000, 350000, 350000, 350000, 350000, 350000, 350000, 350000, 350000, 350000, 350000],
+                '2023_full': [365591.36, 365591.36, 365591.36, 365591.36, 365591.36, 365591.36, 365591.36, 365591.36, 365591.36, 365591.36, 365591.36, 365591.36], 
+                '2024_full': [365591.36, 365591.36, 365591.36, 365591.36, 365591.36, 365591.36, 365591.36, 365591.36, 365591.36, 365591.36, 365591.36, 365591.36], 
+                '2025_full': [368351.68, 368351.68, 368351.68, 368351.68, 368351.68,368351.68,368351.68,368351.68,368351.68] 
+            },
+            'gardenerSalary': {
+                '2022_full': [71500, 71500, 71500, 71500, 71500, 71500, 71500, 71500, 71500, 71500, 71500, 71500],
+                '2023_full': [71500, 71500, 71500, 71500, 71500, 71500, 71500, 71500, 71500, 71500, 71500, 71500], 
+                '2024_full': [71500.00, 71500.00, 71500.00, 71500.00, 71500.00, 71500.00, 71500.00, 71500.00, 71500.00, 71500.00, 71500.00, 71500.00], 
+                '2025_full': [71500.00, 70874.66, 70874.66, 70874.66, 70874.66,70874.66,70874.66,70874.66,70874.66] 
+            },
+            'miscellaneous': {
+                '2022_full': [0,0,0,0,0,0,0,0,0,0,0,57851.60],
+                '2023_full': [10700,0,118370.10,0,0,190260,53810.30,0,80440.10,16806.40, 80773.40, 17198.00], 
+                '2024_full': [0, 41422.00, 84025.00, 177177.02, 45306.90, 53121.62, 48668.94, 244657.70, 28721.08, 20567.56, 189149.36, 28168.82], 
+                '2025_full': [130396.22, 29006.30, 76726.83, 5103.90, 156044.59,159205.30,8900.38,32578.40,33520.43] 
+            },
+            'repairMaintenance': {
+                '2022_full': [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                '2023_full': [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                '2024_full': [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                '2025_full': [0, 0, 0, 0, 0, 0, 0, 0, 0]
+            },
+            'equipment': {
+                '2022_full': [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                '2023_full': [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                '2024_full': [0, 0, 236470.00, 0, 0, 180883.50, 23165.50, 25252.00, 1388880.90, 176057.80, 14186.01, 0], 
+                '2025_full': [0, 0, 38156.20, 42949.80, 4898.10, 21046.90, 0, 64681.50, 690000] 
+            },
+            'staffSalary': {
+                '2022_full': [109550, 109550, 109550, 109550, 109550, 109550, 109550, 109550, 109550, 120000, 120000, 120000],
+                '2023_full': [120000, 120000, 120000, 120000, 120000, 120000, 120000, 120000, 120000, 135000.00, 135000.00, 135000.00], 
+                '2024_full': [135000.00, 135000.00, 135000.00, 135000.00, 135000.00, 135000.00, 165000.00, 165000.00, 165000.00, 165000.00, 165000.00, 165000.00], 
+                '2025_full': [165000, 165000, 165000, 165000, 165000,165000,165000,165000,165000] 
+            },
+            'overtime': {
+                '2022_full': [420,0,0,0,420,0,0,1220,1260,840,0,0],
+                '2023_full': [0,1680,0,5880,6300,1260,4620,2100,5640,0, 1680.00, 4620.00], 
+                '2024_full': [3390.00, 1980.00, 2400.00, 3420.00, 840.00, 2920.00, 3960.00, 6680.00, 3560.00, 1680.00, 4260.00, 3240.00], 
+                '2025_full': [400.00, 7800.00, 15500.00, 0, 4260,4300,4140,1140,12000] 
+            },
+            'otherExpenses': {
+                '2022_full': [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                '2023_full': [0, 0, 0, 0, 48150, 0, 0, 73830, 0, 0, 15247.5, 56000],
+                '2024_full': [0, 6955, 0, 0, 0, 0, 0, 0, 0, 0, 0, 68562.39], 
+                '2025_full': [0, 0, 0, 0, 0, 0, 0, 0, 0]
+            }
+        };
+
+        // Expense categories for dropdown
+        const expenseCategories = [
+            { id: 'utilities', name: 'ค่าสาธารณูปโภค' }, { id: 'housekeeperSalary', name: 'ค่าจ้างแม่บ้าน' },
+            { id: 'securityGuardSalary', name: 'ค่าจ้าง รปภ.' }, { id: 'gardenerSalary', name: 'ค่าจ้างคนสวน' },
+            { id: 'miscellaneous', name: 'ค่าใช้สอย' }, { id: 'repairMaintenance', name: 'ค่าปรับปรุงซ่อมแซม' },
+            { id: 'equipment', name: 'ค่าครุภัณฑ์' }, { id: 'staffSalary', name: 'เงินเดือน' },
+            { id: 'overtime', name: 'ค่าล่วงเวลา' }, { id: 'otherExpenses', name: 'รายจ่ายอื่นๆ' },
+            { id: 'total', name: 'ค่าใช้จ่ายรวมทั้งหมด' }
+        ];
+
+        // --- EBITDA Data ---
+        const allEBITDAData = {}; 
+        const ebitdaCategories = [{ id: 'total', name: 'EBITDA รวม' }];
+
+        // Options for period length dropdown
+        const periodLengthOptions = [
+            { id: '1_month_oct_oct', name: '1 เดือน (ต.ค.-ต.ค.)', startMonthIndex: OCTOBER_MONTH_INDEX, duration: 1 }, { id: '2_months_oct_nov', name: '2 เดือน (ต.ค.-พ.ย.)', startMonthIndex: OCTOBER_MONTH_INDEX, duration: 2 },
+            { id: '3_months_oct_dec', name: '3 เดือน (ต.ค.-ธ.ค.)', startMonthIndex: OCTOBER_MONTH_INDEX, duration: 3 }, { id: '4_months_oct_jan', name: '4 เดือน (ต.ค.-ม.ค.)', startMonthIndex: OCTOBER_MONTH_INDEX, duration: 4 },
+            { id: '5_months_oct_feb', name: '5 เดือน (ต.ค.-ก.พ.)', startMonthIndex: OCTOBER_MONTH_INDEX, duration: 5 }, { id: '6_months_oct_mar', name: '6 เดือน (ต.ค.-มี.ค.)', startMonthIndex: OCTOBER_MONTH_INDEX, duration: 6 },
+            { id: '7_months_oct_apr', name: '7 เดือน (ต.ค.-เม.ย.)', startMonthIndex: OCTOBER_MONTH_INDEX, duration: 7 }, { id: '8_months_oct_may', name: '8 เดือน (ต.ค.-พ.ค.)', startMonthIndex: OCTOBER_MONTH_INDEX, duration: 8 },
+            { id: '9_months_oct_jun', name: '9 เดือน (ต.ค.-มิ.ย.)', startMonthIndex: OCTOBER_MONTH_INDEX, duration: 9 }, { id: '10_months_oct_jul', name: '10 เดือน (ต.ค.-ก.ค.)', startMonthIndex: OCTOBER_MONTH_INDEX, duration: 10 },
+            { id: '11_months_oct_aug', name: '11 เดือน (ต.ค.-ส.ค.)', startMonthIndex: OCTOBER_MONTH_INDEX, duration: 11 }, { id: '12_months_oct_sep', name: '12 เดือน (ต.ค.-ก.ย.)', startMonthIndex: OCTOBER_MONTH_INDEX, duration: 12 }
+        ];
+        periodLengthOptions.sort((a, b) => (a.duration !== b.duration) ? a.duration - b.duration : a.startMonthIndex - b.startMonthIndex);
+
+        // ===================================
+        // 2. GLOBAL STATE VARIABLES
+        // ===================================
+        let currentPeriods = []; 
+        let monthlyChart; 
+        let revenuePieChart; 
+        let expensePieChart; 
+        let currentView = 'sales'; 
+        let isYoYView = false; 
+        let isUtilitiesDetailedView = false; 
+        let isPieChartSelected = false; 
+
+        // ===================================
+        // 3. DOM ELEMENT REFERENCES
+        // ===================================
+        const topBannerElement = document.getElementById('topBanner');
+        const mainHeaderTitleElement = document.getElementById('mainHeaderTitle');
+        const mainHeaderPeriodInfoElement = document.getElementById('mainHeaderPeriodInfo');
+        const categorySelect = document.getElementById('categorySelect');
+        const categorySelectLabel = document.getElementById('categorySelectLabel');
+        const periodLengthSelect = document.getElementById('periodLengthSelect');
+        const periodSelect = document.getElementById('periodSelect');
+        const totalValuePeriodLabel = document.getElementById('totalValuePeriodLabel');
+        const totalValueLatestPeriod = document.getElementById('totalValueLatestPeriod');
+        const avgValuePeriodLabel = document.getElementById('avgValuePeriodLabel');
+        const avgMonthlyValueLatestPeriod = document.getElementById('avgMonthlyValueLatestPeriod');
+        const yoyGrowthElement = document.getElementById('yoyGrowth');
+        const yoyGrowthPeriodLabelElement = document.getElementById('yoyGrowthPeriodLabel');
+        const chartTitleElement = document.getElementById('chartTitle');
+        const toggleChartButton = document.getElementById('toggleChartButton');
+        const showPieChartButton = document.getElementById('showPieChartButton');
+        const showUtilitiesDetailButton = document.getElementById('showUtilitiesDetailButton');
+        const showSalesButton = document.getElementById('showSalesButton');
+        const showExpensesButton = document.getElementById('showExpensesButton');
+        const showEBITDAButton = document.getElementById('showEBITDAButton');
+        const showCompareButton = document.getElementById('showCompareButton');
+        const pieChartSectionMainTitle = document.getElementById('pieChartSectionMainTitle');
+        const pieChartDetailTableBody = document.getElementById('pieChartDetailTableBody');
+        const pieChartDetailTableContainer = document.getElementById('pieChartDetailTableContainer');
+        const revenuePieChartCanvas = document.getElementById('revenuePieChart');
+        const revenuePieChartTitleElement = document.getElementById('revenuePieChartTitle');
+        const expensePieChartCanvas = document.getElementById('expensePieChart');
+        const expensePieChartTitleElement = document.getElementById('expensePieChartTitle');
+
+
+        // ===================================
+        // 4. DATA CALCULATION LOGIC
+        // ===================================
+
+        const sumArray = (arr) => arr.reduce((a, b) => a + b, 0);
+
+        const getPeriodData = (year1Data, year2Data, startIdx, duration) => {
+            let data = [];
+            if (!year1Data) return Array(duration).fill(0); 
+            if (startIdx + duration <= 12) {
+                data = year1Data.slice(startIdx, startIdx + duration);
+            } else {
+                const firstPartLength = 12 - startIdx;
+                const secondPartLength = duration - firstPartLength;
+                const secondYearData = year2Data ? year2Data.slice(0, secondPartLength) : Array(secondPartLength).fill(0);
+                data = year1Data.slice(startIdx, 12).concat(secondYearData);
+            }
+            return data;
+        };
+
+        const getPeriodLabels = (startYear, startMonthIndex, duration) => {
+            let labels = [];
+            for (let i = 0; i < duration; i++) {
+                const currentMonthIndex = (startMonthIndex + i) % 12;
+                const currentYearOffset = Math.floor((startMonthIndex + i) / 12);
+                const displayYear = (startYear + THAI_YEAR_OFFSET) + currentYearOffset; 
+                labels.push(`${monthNamesFull[currentMonthIndex]} ${displayYear}`);
+            }
+            return labels;
+        };
+
+        const generatePeriods = (dataObject, selectedStartMonthIndex, selectedDuration) => {
+            const periods = [];
+            
+            const LATEST_PERIOD_BASE_YEAR = LATEST_DATA_YEAR - 1; 
+            const baseYears = [LATEST_PERIOD_BASE_YEAR - 2, LATEST_PERIOD_BASE_YEAR - 1, LATEST_PERIOD_BASE_YEAR];
+
+            // Period 1
+            const dataPeriod1 = getPeriodData(dataObject[`${baseYears[0]}_full`], dataObject[`${baseYears[1]}_full`], selectedStartMonthIndex, selectedDuration);
+            const labelsPeriod1 = getPeriodLabels(baseYears[0], selectedStartMonthIndex, selectedDuration);
+            periods.push({ id: 'period1', data: dataPeriod1, labels: labelsPeriod1, displayLabel: `${labelsPeriod1[0]} - ${labelsPeriod1[labelsPeriod1.length - 1]}` });
+
+            // Period 2
+            const dataPeriod2 = getPeriodData(dataObject[`${baseYears[1]}_full`], dataObject[`${baseYears[2]}_full`], selectedStartMonthIndex, selectedDuration);
+            const labelsPeriod2 = getPeriodLabels(baseYears[1], selectedStartMonthIndex, selectedDuration);
+            periods.push({ id: 'period2', data: dataPeriod2, labels: labelsPeriod2, displayLabel: `${labelsPeriod2[0]} - ${labelsPeriod2[labelsPeriod2.length - 1]}` });
+
+            // Period 3
+            const dataPeriod3 = getPeriodData(dataObject[`${baseYears[2]}_full`], dataObject[`${LATEST_DATA_YEAR}_full`], selectedStartMonthIndex, selectedDuration);
+            const labelsPeriod3 = getPeriodLabels(baseYears[2], selectedStartMonthIndex, selectedDuration);
+            periods.push({ id: 'period3', data: dataPeriod3, labels: labelsPeriod3, displayLabel: `${labelsPeriod3[0]} - ${labelsPeriod3[labelsPeriod3.length - 1]}` });
+
+            return periods;
+        };
+
+        const calculateUtilitiesData = (year) => {
+            const utilitiesData = [];
+            const yearKeyFull = `${year}_full`; const yearKeyPartial = `${year}_partial`;
+            const numMonths = rawElectricityData[yearKeyFull] ? rawElectricityData[yearKeyFull].length : (rawElectricityData[yearKeyPartial] ? rawElectricityData[yearKeyPartial].length : 0);
+            for (let i = 0; i < numMonths; i++) {
+                let sum = 0;
+                sum += (rawElectricityData[yearKeyFull]?.[i]) || (rawElectricityData[yearKeyPartial]?.[i]) || 0;
+                sum += (rawWaterData[yearKeyFull]?.[i]) || (rawWaterData[yearKeyPartial]?.[i]) || 0;
+                sum += (rawTelephoneData[yearKeyFull]?.[i]) || (rawTelephoneData[yearKeyPartial]?.[i]) || 0;
+                utilitiesData.push(sum);
+            }
+            return utilitiesData;
+        };
+
+        const calculateTotalRevenue = (year) => {
+            const totalRevenue = [];
+            const yearKey = `${year}_full`;
+            const numMonths = (allSalesData.meetingRoom[yearKey] || allSalesData.meetingRoom[`${year}_partial`])?.length || 0;
+            
+            for (let i = 0; i < numMonths; i++) {
+                let sum = 0;
+                for (const categoryId in allSalesData) {
+                    if (categoryId === 'total') continue;
+                    
+                    if (allSalesData[categoryId][yearKey] && allSalesData[categoryId][yearKey][i] !== undefined) {
+                        sum += allSalesData[categoryId][yearKey][i];
+                    } else if (allSalesData[categoryId][`${year}_partial`] && allSalesData[categoryId][`${year}_partial`][i] !== undefined) {
+                        sum += allSalesData[categoryId][`${year}_partial`][i];
+                    }
+                }
+                totalRevenue.push(sum);
+            }
+            return totalRevenue;
+        };
+
+        const calculateTotalExpenses = (year) => {
+            const totalExpenses = [];
+            const yearKey = `${year}_full`;
+            const numMonths = (allExpensesData.housekeeperSalary[yearKey] || allExpensesData.housekeeperSalary[`${year}_partial`])?.length || 0;
+            
+            for (let i = 0; i < numMonths; i++) {
+                let sum = 0;
+                for (const categoryId in allExpensesData) {
+                    if (categoryId === 'total') continue; 
+                    
+                    if (allExpensesData[categoryId][yearKey] && allExpensesData[categoryId][yearKey][i] !== undefined) {
+                        sum += allExpensesData[categoryId][yearKey][i];
+                    } else if (allExpensesData[categoryId][`${year}_partial`] && allExpensesData[categoryId][`${year}_partial`][i] !== undefined) {
+                        sum += allExpensesData[categoryId][`${year}_partial`][i];
+                    }
+                }
+                totalExpenses.push(sum);
+            }
+            return totalExpenses;
+        };
+
+        const calculateEBITDADataForYear = (year) => {
+            const salesYearKey = `${year}_full`;
+            const expensesYearKey = `${year}_full`;
+
+            const salesData = allSalesData.total[salesYearKey] || [];
+            const expensesData = allExpensesData.total[expensesYearKey] || [];
+
+            const numMonths = Math.max(salesData.length, expensesData.length);
+            const ebitda = [];
+
+            for (let i = 0; i < numMonths; i++) {
+                const sale = salesData[i] || 0;
+                const expense = expensesData[i] || 0;
+                ebitda.push(sale - expense);
+            }
+            return ebitda;
+        };
+        
+        allSalesData['total'] = {
+            '2022_full': calculateTotalRevenue(2022),
+            '2023_full': calculateTotalRevenue(2023),
+            '2024_full': calculateTotalRevenue(2024),
+            '2025_full': calculateTotalRevenue(2025)
+        };
+
+        allExpensesData['utilities']['2022_full'] = calculateUtilitiesData(2022);
+        allExpensesData['utilities']['2023_full'] = calculateUtilitiesData(2023);
+        allExpensesData['utilities']['2024_full'] = calculateUtilitiesData(2024);
+        allExpensesData['utilities']['2025_full'] = calculateUtilitiesData(2025);
+
+        allExpensesData['total'] = {
+            '2022_full': calculateTotalExpenses(2022), '2023_full': calculateTotalExpenses(2023),
+            '2024_full': calculateTotalExpenses(2024), '2025_full': calculateTotalExpenses(2025)
+        };
+
+        allEBITDAData['total'] = {
+            '2022_full': calculateEBITDADataForYear(2022),
+            '2023_full': calculateEBITDADataForYear(2023),
+            '2024_full': calculateEBITDADataForYear(2024),
+            '2025_full': calculateEBITDADataForYear(2025)
+        };
+
+
+        // ===================================
+        // 5. CHART & UI UPDATE LOGIC
+        // ===================================
+
+        const updateSummaryCards = (selectedPeriodIndex) => {
+            const currentPeriod = currentPeriods[selectedPeriodIndex];
+            const totalValueCurrentPeriod = sumArray(currentPeriod.data);
+            const avgMonthlyValueCurrentPeriod = currentPeriod.data.length > 0 ? totalValueCurrentPeriod / currentPeriod.data.length : 0;
+
+            let valuePrefix = '';
+            if (currentView === 'sales') valuePrefix = 'รายได้';
+            else if (currentView === 'expenses') valuePrefix = 'ค่าใช้จ่าย';
+            else if (currentView === 'ebitda') valuePrefix = 'EBITDA';
+            else if (currentView === 'compare') valuePrefix = 'รายได้'; 
+
+            totalValuePeriodLabel.textContent = `${valuePrefix}รวม (${currentPeriod.displayLabel})`;
+            totalValueLatestPeriod.innerHTML = `💰 ${totalValueCurrentPeriod.toLocaleString('th-TH')} บาท`; 
+            avgValuePeriodLabel.textContent = `${valuePrefix}เฉลี่ยต่อเดือน (${currentPeriod.displayLabel})`;
+            avgMonthlyValueLatestPeriod.innerHTML = `💸 ${avgMonthlyValueCurrentPeriod.toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 0 })} บาท`;
+
+            let yoyGrowthOverall = 0;
+            let growthArrow = ''; 
+            yoyGrowthElement.classList.remove('text-green-600', 'text-red-600', 'text-gray-600'); 
+
+            if (currentView === 'compare') {
+                yoyGrowthPeriodLabelElement.textContent = `การเติบโต YoY`;
+                yoyGrowthElement.innerHTML = `N/A`;
+                yoyGrowthElement.classList.add('text-gray-600');
+            } else if (selectedPeriodIndex > 0) {
+                const previousPeriod = currentPeriods[selectedPeriodIndex - 1];
+                const totalValuePreviousPeriod = sumArray(previousPeriod.data);
+                if (totalValuePreviousPeriod !== 0) {
+                    yoyGrowthOverall = ((totalValueCurrentPeriod - totalValuePreviousPeriod) / totalValuePreviousPeriod) * 100;
+                } else {
+                     yoyGrowthOverall = totalValueCurrentPeriod !== 0 ? 100 : 0;
+                }
+
+                if (currentView === 'sales' || currentView === 'ebitda') {
+                    if (yoyGrowthOverall > 0) { yoyGrowthElement.classList.add('text-green-600'); growthArrow = '▲'; }
+                    else if (yoyGrowthOverall < 0) { yoyGrowthElement.classList.add('text-red-600'); growthArrow = '▼'; }
+                    else { yoyGrowthElement.classList.add('text-gray-600'); growthArrow = ''; }
+                } else { // expenses
+                    if (yoyGrowthOverall > 0) { yoyGrowthElement.classList.add('text-red-600'); growthArrow = '▲'; }
+                    else if (yoyGrowthOverall < 0) { yoyGrowthElement.classList.add('text-green-600'); growthArrow = '▼'; }
+                    else { yoyGrowthElement.classList.add('text-gray-600'); growthArrow = ''; }
+                }
+
+                yoyGrowthPeriodLabelElement.textContent = `การเติบโต YoY (${currentPeriod.displayLabel} vs ${previousPeriod.displayLabel})`;
+                yoyGrowthElement.innerHTML = `${growthArrow} ${yoyGrowthOverall.toFixed(2)}%`;
+            } else {
+                yoyGrowthPeriodLabelElement.textContent = `การเติบโต YoY (ไม่มีข้อมูลปีก่อนหน้า)`;
+                yoyGrowthElement.textContent = 'N/A';
+                yoyGrowthElement.classList.add('text-gray-600');
+            }
+        };
+
+        const calculateMonthlyYoYGrowth = (currentPeriodData, previousPeriodData) => {
+            return currentPeriodData.map((currentMonthValue, index) => {
+                const previousMonthValue = previousPeriodData[index];
+                if (previousMonthValue === 0) return currentMonthValue !== 0 ? 100 : 0;
+                return ((currentMonthValue - previousMonthValue) / previousMonthValue) * 100;
+            });
+        };
+        let yoyGrowthP3vsP2;
+
+        const createMainChart = () => {
+            const ctx = document.getElementById('monthlyChart').getContext('2d');
+            const selectedCategoryId = categorySelect.value;
+            const selectedPeriodIndex = parseInt(periodSelect.value); 
+            let datasets = [];
+            let chartLabels = currentPeriods[selectedPeriodIndex].labels.map(label => label.split(' ')[0]);
+            let chartYAxisTitle = '', chartTitlePrefix = '';
+
+            if (currentView === 'sales') { chartYAxisTitle = 'รายได้ (บาท)'; chartTitlePrefix = 'รายได้'; }
+            else if (currentView === 'expenses') { chartYAxisTitle = 'ค่าใช้จ่าย (บาท)'; chartTitlePrefix = 'ค่าใช้จ่าย'; }
+            else if (currentView === 'ebitda') { chartYAxisTitle = 'EBITDA (บาท)'; chartTitlePrefix = 'EBITDA'; }
+
+            if (currentView === 'expenses' && selectedCategoryId === 'utilities' && isUtilitiesDetailedView) {
+                chartTitleElement.textContent = 'แนวโน้มค่าสาธารณูปโภครายเดือน (แยกตามประเภท)';
+                const selectedPeriodLength = periodLengthOptions.find(opt => opt.id === periodLengthSelect.value);
+                const startMonthIndex = selectedPeriodLength.startMonthIndex; const duration = selectedPeriodLength.duration;
+                const baseYearForDetail = (LATEST_DATA_YEAR - 3) + selectedPeriodIndex; 
+
+                const getUtilityDataForPeriod = (rawData, year) => {
+                    const yearKeyFull = `${year}_full`;
+                    const yearKeyPartial = `${year}_partial`;
+                    return getPeriodData(
+                        rawData[yearKeyFull] || rawData[yearKeyPartial],
+                        rawData[`${year + 1}_full`] || rawData[`${year + 1}_partial`],
+                        startMonthIndex,
+                        duration
+                    );
+                };
+
+                const electricityDataForPeriod = getUtilityDataForPeriod(rawElectricityData, baseYearForDetail);
+                const waterDataForPeriod = getUtilityDataForPeriod(rawWaterData, baseYearForDetail);
+                const telephoneDataForPeriod = getUtilityDataForPeriod(rawTelephoneData, baseYearForDetail);
+
+                datasets.push({ label: `ค่าไฟฟ้า (${currentPeriods[selectedPeriodIndex].displayLabel})`, data: electricityDataForPeriod, borderColor: 'rgb(54, 162, 235)', backgroundColor: 'rgba(54, 162, 235, 0.2)', tension: 0.3, fill: false, pointRadius: 4, pointHoverRadius: 7 });
+                datasets.push({ label: `ค่าประปา (${currentPeriods[selectedPeriodIndex].displayLabel})`, data: waterDataForPeriod, borderColor: 'rgb(75, 192, 192)', backgroundColor: 'rgba(75, 192, 192, 0.2)', tension: 0.3, fill: false, pointRadius: 4, pointHoverRadius: 7 });
+                datasets.push({ label: `ค่าโทรศัพท์ (${currentPeriods[selectedPeriodIndex].displayLabel})`, data: telephoneDataForPeriod, borderColor: 'rgb(153, 102, 255)', backgroundColor: 'rgba(153, 102, 255, 0.2)', tension: 0.3, fill: false, pointRadius: 4, pointHoverRadius: 7 });
+            
+            } else if (currentView === 'compare') {
+                chartTitleElement.textContent = `เทียบรายรับ-รายจ่าย (${currentPeriods[selectedPeriodIndex].displayLabel})`;
+                chartYAxisTitle = 'จำนวนเงิน (บาท)';
+                
+                const selectedPeriod = currentPeriods[selectedPeriodIndex];
+                
+                const selectedPeriodLength = periodLengthOptions.find(opt => opt.id === periodLengthSelect.value);
+                const comparePeriodsSales = generatePeriods(allSalesData['total'], selectedPeriodLength.startMonthIndex, selectedPeriodLength.duration);
+                const comparePeriodsExpenses = generatePeriods(allExpensesData['total'], selectedPeriodLength.startMonthIndex, selectedPeriodLength.duration);
+
+                const salesDataForPeriod = comparePeriodsSales[selectedPeriodIndex].data;
+                const expensesDataForPeriod = comparePeriodsExpenses[selectedPeriodIndex].data;
+                
+                chartLabels = comparePeriodsSales[selectedPeriodIndex].labels.map(label => label.split(' ')[0]);
+
+                datasets.push({ 
+                    label: `รายได้รวม (${selectedPeriod.displayLabel})`, 
+                    data: salesDataForPeriod, 
+                    borderColor: 'rgb(75, 192, 192)', 
+                    backgroundColor: 'rgba(75, 192, 192, 0.2)', 
+                    tension: 0.3, fill: false, pointRadius: 4, pointHoverRadius: 7 
+                });
+                datasets.push({ 
+                    label: `ค่าใช้จ่ายรวม (${selectedPeriod.displayLabel})`, 
+                    data: expensesDataForPeriod, 
+                    borderColor: 'rgb(255, 99, 132)', 
+                    backgroundColor: 'rgba(255, 99, 132, 0.2)', 
+                    tension: 0.3, fill: false, pointRadius: 4, pointHoverRadius: 7 
+                });
+            
+            } else {
+                if (currentView === 'ebitda') {
+                    chartTitleElement.textContent = `แนวโน้ม EBITDA รวมรายเดือน`;
+                } else {
+                    const categories = currentView === 'sales' ? salesCategories : expenseCategories;
+                    const selectedCategoryName = categories.find(cat => cat.id === selectedCategoryId).name;
+                    chartTitleElement.textContent = `แนวโน้ม${selectedCategoryName}รายเดือน`;
+                }
+                const periodColors = currentView === 'sales' ? ['rgb(75, 192, 192)', 'rgb(54, 162, 235)', 'rgb(255, 99, 132)'] :
+                                   currentView === 'expenses' ? ['rgb(255, 99, 132)', 'rgb(255, 159, 64)', 'rgb(255, 205, 86)'] :
+                                   ['rgb(153, 102, 255)', 'rgb(255, 159, 64)', 'rgb(75, 192, 192)']; 
+                datasets.push({ label: `${chartTitlePrefix} ${currentPeriods[0].displayLabel}`, data: currentPeriods[0].data, borderColor: periodColors[0], backgroundColor: periodColors[0].replace('rgb','rgba').replace(')',', 0.2)'), tension: 0.3, fill: false, pointRadius: 4, pointHoverRadius: 7 });
+                datasets.push({ label: `${chartTitlePrefix} ${currentPeriods[1].displayLabel}`, data: currentPeriods[1].data, borderColor: periodColors[1], backgroundColor: periodColors[1].replace('rgb','rgba').replace(')',', 0.2)'), tension: 0.3, fill: false, pointRadius: 4, pointHoverRadius: 7 });
+                datasets.push({ label: `${chartTitlePrefix} ${currentPeriods[2].displayLabel}`, data: currentPeriods[2].data, borderColor: periodColors[2], backgroundColor: periodColors[2].replace('rgb','rgba').replace(')',', 0.2)'), tension: 0.3, fill: false, pointRadius: 4, pointHoverRadius: 7 });
+            }
+
+            if (monthlyChart) {
+                monthlyChart.data.labels = chartLabels;
+                monthlyChart.data.datasets = datasets;
+                monthlyChart.options.scales.y.title.text = chartYAxisTitle;
+                monthlyChart.options.scales.y.beginAtZero = currentView !== 'ebitda';
+                monthlyChart.update();
+            } else {
+                monthlyChart = new Chart(ctx, { type: 'line', data: { labels: chartLabels, datasets: datasets },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top', labels: { font: { size: 14, family: 'Sarabun' }, padding: 20 } },
+                        tooltip: { mode: 'nearest', intersect: true, bodyFont: { size: 14, family: 'Sarabun' }, titleFont: { size: 16, family: 'Sarabun', weight: 'bold' },
+                            callbacks: {
+                                label: function(context) {
+                                    let fullLabel = context.dataset.label || '';
+                                    let displayLabel = fullLabel;
+                                    if (fullLabel.includes('(') && fullLabel.includes(')')) {
+                                        displayLabel = fullLabel.substring(0, fullLabel.indexOf('(')).trim();
+                                    } else {
+                                        displayLabel = fullLabel.split(' ')[0];
+                                    }
+                                    let value = context.parsed.y !== null ? context.parsed.y.toLocaleString('th-TH') : 'N/A';
+                                    return `${displayLabel}: ${value} บาท`;
+                                },
+                                title: (c) => {
+                                    if (currentView === 'compare') {
+                                        return currentPeriods[selectedPeriodIndex].labels[c[0].dataIndex];
+                                    }
+                                    return currentPeriods[c[0].datasetIndex].labels[c[0].dataIndex];
+                                }
+                            }
+                        }
+                    },
+                        scales: { x: { title: { display: true, text: 'เดือน', font: { size: 16, weight: 'bold', family: 'Sarabun' } }, ticks: { font: { size: 12, family: 'Sarabun' } }, grid: { display: false } },
+                                  y: { title: { display: true, text: chartYAxisTitle, font: { size: 16, weight: 'bold', family: 'Sarabun' } }, beginAtZero: currentView !== 'ebitda' && currentView !== 'compare', ticks: { font: { size: 12, family: 'Sarabun' }, callback: (v) => `${v.toLocaleString('th-TH')} บาท` }, grid: { color: 'rgba(200,200,200,0.3)' } } }
+                    }
+                });
+            }
+        };
+
+        const createYoYChart = () => {
+            const ctx = document.getElementById('monthlyChart').getContext('2d');
+            const yAxisTitle = `การเติบโต YoY (%)`; let lineColor = '', chartTitleText = '';
+            if (currentView === 'sales') { lineColor = 'rgb(34, 139, 34)'; chartTitleText = `การเติบโต YoY รายได้รายเดือน`; }
+            else if (currentView === 'expenses') { lineColor = 'rgb(218, 165, 32)'; chartTitleText = `การเติบโต YoY ค่าใช้จ่ายรายเดือน`; }
+            else if (currentView === 'ebitda') { lineColor = 'rgb(128, 0, 128)'; chartTitleText = `การเติบโต YoY EBITDA รายเดือน`; }
+            chartTitleElement.textContent = `${chartTitleText} (${currentPeriods[2].displayLabel} เทียบกับ ${currentPeriods[1].displayLabel})`;
+
+            const datasets = [{ label: `การเติบโต YoY (${currentPeriods[2].displayLabel} vs ${currentPeriods[1].displayLabel})`, data: yoyGrowthP3vsP2, borderColor: lineColor, backgroundColor: lineColor.replace('rgb','rgba').replace(')',', 0.2)'), tension: 0.3, fill: false, pointRadius: 4, pointHoverRadius: 7 }];
+            const chartLabels = currentPeriods[0].labels.map(l => l.split(' ')[0]);
+
+            if (monthlyChart) {
+                monthlyChart.data.labels = chartLabels;
+                monthlyChart.data.datasets = datasets;
+                monthlyChart.options.scales.y.title.text = yAxisTitle;
+                monthlyChart.options.scales.y.beginAtZero = false;
+                monthlyChart.options.scales.y.ticks.callback = (v) => `${v.toFixed(0)}%`;
+                monthlyChart.update();
+            } else {
+                monthlyChart = new Chart(ctx, { type: 'line', data: { labels: chartLabels, datasets: datasets },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top', labels: { font: { size: 14, family: 'Sarabun' }, padding: 20 } },
+                        tooltip: { mode: 'nearest', intersect: true, bodyFont: { size: 14, family: 'Sarabun' }, titleFont: { size: 16, family: 'Sarabun', weight: 'bold' },
+                            callbacks: {
+                                label: function(context) {
+                                    let labelText = context.dataset.label || '';
+                                    let value = context.parsed.y !== null ? context.parsed.y.toFixed(2) : 'N/A';
+                                    return `${labelText}: ${value}%`;
+                                },
+                                title: (c) => currentPeriods[0].labels[c[0].dataIndex].split(' ')[0]
+                            }
+                        }
+                    },
+                        scales: { x: { title: { display: true, text: 'เดือน', font: { size: 16, weight: 'bold', family: 'Sarabun' } }, ticks: { font: { size: 12, family: 'Sarabun' } }, grid: { display: false } },
+                                  y: { title: { display: true, text: yAxisTitle, font: { size: 16, weight: 'bold', family: 'Sarabun' } }, beginAtZero: false, ticks: { font: { size: 12, family: 'Sarabun' }, callback: (v) => `${v.toFixed(0)}%` }, grid: { color: 'rgba(200,200,200,0.3)' } } }
+                    }
+                });
+            }
+        };
+
+        const updatePieChart = (periodIndex, config) => {
+            const currentPeriod = currentPeriods[periodIndex];
+            const ctx = config.canvas.getContext('2d');
+            
+            const categoriesForPie = config.categories.filter(cat => cat.id !== 'total');
+            const dataForPie = categoriesForPie.map(cat => {
+                const periodStartYear = parseInt(currentPeriod.labels[0].split(' ')[1]) - THAI_YEAR_OFFSET;
+                const periodStartMonthIndex = monthNamesFull.indexOf(currentPeriod.labels[0].split(' ')[0]);
+                const periodDuration = currentPeriod.labels.length;
+                const categoryDataRaw = config.dataSource[cat.id];
+                
+                const dataInPeriod = getPeriodData(
+                    categoryDataRaw[`${periodStartYear}_full`],
+                    categoryDataRaw[`${periodStartYear + 1}_full`] || categoryDataRaw[`${periodStartYear + 1}_partial`],
+                    periodStartMonthIndex,
+                    periodDuration
+                );
+                return sumArray(dataInPeriod);
+            });
+
+            const labelsForPie = categoriesForPie.map(cat => cat.name);
+            const totalForPie = sumArray(dataForPie); 
+
+            if (totalForPie === 0) {
+                config.canvas.classList.add('hidden'); 
+                config.titleElement.textContent = `ไม่มีข้อมูล (${currentPeriod.displayLabel})`;
+                if (config.chartInstance) {
+                    config.chartInstance.destroy(); 
+                    config.chartInstance = null;
+                }
+                return null; 
+            } else {
+                config.canvas.classList.remove('hidden'); 
+            }
+
+            if (config.chartInstance) {
+                config.chartInstance.data.labels = labelsForPie;
+                config.chartInstance.data.datasets[0].data = dataForPie;
+                config.chartInstance.data.datasets[0].backgroundColor = config.colors;
+                config.chartInstance.update();
+            } else {
+                config.chartInstance = new Chart(ctx, {
+                    type: 'pie',
+                    data: {
+                        labels: labelsForPie,
+                        datasets: [{
+                            data: dataForPie,
+                            backgroundColor: config.colors,
+                            hoverOffset: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                                labels: { font: { size: 12, family: 'Sarabun' } }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.label || '';
+                                        if (label) label += ': ';
+                                        if (context.parsed !== null) {
+                                            label += context.parsed.toLocaleString('th-TH') + ' บาท';
+                                        }
+                                        return label;
+                                    },
+                                    afterLabel: function(context) {
+                                        const total = context.dataset.data.reduce((sum, val) => sum + val, 0);
+                                        const percentage = total > 0 ? (context.parsed / total * 100) : 0;
+                                        return `(${percentage.toFixed(2)}%)`;
+                                    }
+                                },
+                                bodyFont: { size: 14, family: 'Sarabun' },
+                                titleFont: { size: 16, family: 'Sarabun', weight: 'bold' }
+                            }
+                        }
+                    }
+                });
+            }
+            config.titleElement.textContent = `${config.titlePrefix} (${currentPeriod.displayLabel})`;
+            return config.chartInstance; 
+        };
+
+        const updatePieChartTable = (periodIndex, colors = []) => {
+            pieChartDetailTableBody.innerHTML = ''; 
+            const currentPeriod = currentPeriods[periodIndex];
+
+            let categoriesForTable;
+            let dataObjectForTable;
+
+            if (currentView === 'sales') {
+                categoriesForTable = salesCategories.filter(cat => cat.id !== 'total');
+                dataObjectForTable = allSalesData;
+            } else if (currentView === 'expenses') {
+                categoriesForTable = expenseCategories.filter(cat => cat.id !== 'total');
+                dataObjectForTable = allExpensesData;
+            } else {
+                return; 
+            }
+
+            const periodStartYear = parseInt(currentPeriod.labels[0].split(' ')[1]) - THAI_YEAR_OFFSET;
+            const periodStartMonthIndex = monthNamesFull.indexOf(currentPeriod.labels[0].split(' ')[0]);
+            const periodDuration = currentPeriod.labels.length;
+
+            let totalOverall = 0;
+            const categoryTotals = categoriesForTable.map(cat => {
+                const categoryDataRaw = dataObjectForTable[cat.id];
+                const dataInPeriod = getPeriodData(
+                    categoryDataRaw[`${periodStartYear}_full`],
+                    categoryDataRaw[`${periodStartYear + 1}_full`] || categoryDataRaw[`${periodStartYear + 1}_partial`],
+                    periodStartMonthIndex,
+                    periodDuration
+                );
+                const totalForCategory = sumArray(dataInPeriod);
+                totalOverall += totalForCategory;
+                return { name: cat.name, value: totalForCategory, id: cat.id }; 
+            });
+
+            categoryTotals.sort((a, b) => b.value - a.value);
+
+            if (totalOverall === 0) {
+                pieChartDetailTableContainer.classList.add('hidden'); 
+                const row = pieChartDetailTableBody.insertRow();
+                const cell = row.insertCell();
+                cell.colSpan = 3; 
+                cell.textContent = 'ไม่มีข้อมูลสำหรับช่วงเวลาที่เลือก';
+                cell.classList.add('px-6', 'py-4', 'text-center', 'text-gray-500', 'italic');
+                return; 
+            } else {
+                pieChartDetailTableContainer.classList.remove('hidden'); 
+            }
+
+            const colorMap = {};
+            categoriesForTable.forEach((cat, index) => {
+                colorMap[cat.id] = colors[index % colors.length];
+            });
+
+
+            categoryTotals.forEach(item => {
+                const row = pieChartDetailTableBody.insertRow();
+                row.classList.add('hover:bg-gray-100'); 
+                const categoryCell = row.insertCell();
+                const valueCell = row.insertCell();
+                const percentageCell = row.insertCell();
+
+                const colorSwatch = document.createElement('span');
+                colorSwatch.className = 'w-3 h-3 rounded-full inline-block mr-3 flex-shrink-0';
+                colorSwatch.style.backgroundColor = colorMap[item.id] || '#ccc';
+
+                categoryCell.appendChild(colorSwatch);
+                categoryCell.appendChild(document.createTextNode(item.name));
+                
+                categoryCell.classList.add('px-6', 'py-3', 'whitespace-nowrap', 'text-sm', 'font-medium', 'text-gray-900', 'flex', 'items-center');
+
+                valueCell.textContent = item.value.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                valueCell.classList.add('px-6', 'py-3', 'whitespace-nowrap', 'text-sm', 'text-gray-700', 'text-right', 'font-mono');
+
+                const percentage = totalOverall > 0 ? (item.value / totalOverall * 100) : 0;
+                percentageCell.textContent = percentage.toFixed(2) + '%';
+                percentageCell.classList.add('px-6', 'py-3', 'whitespace-nowrap', 'text-sm', 'text-gray-700', 'text-right', 'font-mono');
+            });
+        };
+
+        const bannerColors = {
+            'sales': ['from-green-600', 'to-green-700'],
+            'expenses': ['from-red-600', 'to-red-700'],
+            'ebitda': ['from-purple-600', 'to-purple-700'],
+            'compare': ['from-blue-600', 'to-indigo-700'] 
+        };
+
+        const buttonColors = {
+            showSalesButton: ['bg-green-500', 'bg-green-600', 'ring-green-300'],
+            'showExpensesButton': ['bg-red-500', 'bg-red-600', 'ring-red-300'],
+            'showEBITDAButton': ['bg-purple-500', 'bg-purple-600', 'ring-purple-300'],
+            'showCompareButton': ['bg-blue-500', 'bg-blue-600', 'ring-blue-300'] 
+        };
+
+        const setActiveButton = (activeButton) => {
+            [showSalesButton, showExpensesButton, showEBITDAButton, showCompareButton].forEach(button => {
+                button.classList.remove('ring-2', 'ring-offset-2', 'btn-active', 'font-semibold');
+                const colors = buttonColors[button.id];
+                if (colors) button.classList.replace(colors[1], colors[0]); 
+            });
+            const activeColors = buttonColors[activeButton.id];
+            if (activeColors) {
+                activeButton.classList.add('ring-2', 'ring-offset-2', 'btn-active', 'font-semibold');
+                activeButton.classList.replace(activeColors[0], activeColors[1]); 
+                activeButton.classList.add(activeColors[2]); 
+            }
+        };
+
+        const initializeCategoryDropdown = () => {
+            categorySelect.innerHTML = ''; 
+            let categories;
+            let labelText = 'เลือกประเภท';
+            categorySelect.disabled = false; 
+            categorySelect.classList.remove('cursor-not-allowed', 'bg-gray-100');
+            categorySelectLabel.classList.remove('hidden'); categorySelect.classList.remove('hidden'); 
+
+            if (currentView === 'sales') { categories = salesCategories; labelText += 'รายได้:'; }
+            else if (currentView === 'expenses') { categories = expenseCategories; labelText += 'ค่าใช้จ่าย:'; }
+            else if (currentView === 'ebitda' || currentView === 'compare') {
+                categories = (currentView === 'ebitda') ? ebitdaCategories : [{id: 'total', name: 'เทียบรวม'}];
+                labelText = 'ประเภท:';
+                categorySelect.disabled = true; 
+                categorySelect.classList.add('cursor-not-allowed');
+            }
+            
+            categories.forEach(cat => { const opt = document.createElement('option'); opt.value = cat.id; opt.textContent = cat.name; categorySelect.appendChild(opt); });
+            categorySelectLabel.textContent = labelText;
+            if (currentView === 'ebitda' || currentView === 'compare') categorySelect.value = 'total'; 
+        };
+
+        const updateChartButtonStates = () => {
+            [toggleChartButton, showPieChartButton, showUtilitiesDetailButton].forEach(btn => {
+                btn.classList.remove('btn-chart-active');
+                btn.classList.remove('bg-blue-700', 'bg-orange-700', 'bg-purple-700');
+                btn.classList.remove('hover:bg-blue-700', 'hover:bg-orange-700', 'hover:bg-purple-700');
+            });
+
+            toggleChartButton.classList.add('bg-blue-500', 'hover:bg-blue-600');
+            showPieChartButton.classList.add('bg-orange-500', 'hover:bg-orange-600');
+            showUtilitiesDetailButton.classList.add('bg-purple-500', 'hover:bg-purple-600');
+
+            toggleChartButton.textContent = isYoYView ? 'แสดงข้อมูลรายเดือน' : 'แสดงการเติบโต YoY รายเดือน';
+            showPieChartButton.textContent = isPieChartSelected ? 'Back to Line Chart' : 'แสดง Pie Chart';
+            showUtilitiesDetailButton.textContent = isUtilitiesDetailedView ? 'ซ่อนรายละเอียด' : 'แสดงรายละเอียด';
+
+            if (isYoYView) {
+                toggleChartButton.classList.add('btn-chart-active', 'bg-blue-700', 'hover:bg-blue-700');
+                toggleChartButton.classList.remove('bg-blue-500', 'hover:bg-blue-600');
+            } else if (isPieChartSelected) {
+                showPieChartButton.classList.add('btn-chart-active', 'bg-orange-700', 'hover:bg-orange-700');
+                showPieChartButton.classList.remove('bg-orange-500', 'hover:bg-orange-600');
+            } else if (isUtilitiesDetailedView) {
+                showUtilitiesDetailButton.classList.add('btn-chart-active', 'bg-purple-700', 'hover:bg-purple-700');
+                showUtilitiesDetailButton.classList.remove('bg-purple-500', 'hover:bg-purple-600');
+            }
+        };
+
+        const updateDashboard = () => {
+            const selectedCategoryId = categorySelect.value;
+            const selectedPeriodLengthId = periodLengthSelect.value;
+            const selectedPeriodLength = periodLengthOptions.find(opt => opt.id === selectedPeriodLengthId);
+            let dataToUse, selectedCategoryData;
+
+            topBannerElement.classList.remove('bg-gradient-to-r', 'from-green-600', 'to-green-700', 'from-red-600', 'to-red-700', 'from-purple-600', 'to-purple-700', 'from-blue-600', 'to-indigo-700');
+            topBannerElement.classList.add('bg-gradient-to-r', ...bannerColors[currentView]);
+
+            const monthlyChartContainer = document.getElementById('monthlyChart').closest('.relative');
+            const pieChartsSection = document.getElementById('pieChartsSection');
+            
+            if (currentView === 'sales') {
+                dataToUse = allSalesData; selectedCategoryData = dataToUse[selectedCategoryId];
+                mainHeaderTitleElement.textContent = 'ภาพรวมรายได้';
+            } else if (currentView === 'expenses') {
+                dataToUse = allExpensesData; selectedCategoryData = dataToUse[selectedCategoryId];
+                mainHeaderTitleElement.textContent = 'ภาพรวมค่าใช้จ่าย';
+            } else if (currentView === 'ebitda') {
+                dataToUse = allEBITDAData; selectedCategoryData = dataToUse['total']; 
+                mainHeaderTitleElement.textContent = 'ภาพรวม EBITDA';
+            } else if (currentView === 'compare') {
+                dataToUse = allSalesData; 
+                selectedCategoryData = dataToUse['total']; 
+                mainHeaderTitleElement.textContent = 'ภาพรวมเทียบรายรับ-รายจ่าย';
+            }
+
+            currentPeriods = generatePeriods(selectedCategoryData, selectedPeriodLength.startMonthIndex, selectedPeriodLength.duration);
+            periodSelect.innerHTML = '';
+            currentPeriods.forEach((p, i) => { const opt = document.createElement('option'); opt.value = i; opt.textContent = p.displayLabel; if (i === currentPeriods.length - 1) opt.selected = true; periodSelect.appendChild(opt); });
+            const selectedPeriodIndex = parseInt(periodSelect.value);
+            mainHeaderPeriodInfoElement.textContent = `ข้อมูล${currentView === 'ebitda' ? 'EBITDA' : (currentView === 'sales' ? 'รายได้' : (currentView === 'expenses' ? 'ค่าใช้จ่าย' : 'เปรียบเทียบ'))}รายเดือน (${currentPeriods[selectedPeriodIndex].displayLabel})`;
+
+            updateChartButtonStates();
+
+            if (currentView === 'compare' || currentView === 'ebitda') {
+                toggleChartButton.classList.add('hidden');
+                showPieChartButton.classList.add('hidden');
+                showUtilitiesDetailButton.classList.add('hidden');
+            } else if (currentView === 'sales') {
+                toggleChartButton.classList.remove('hidden');
+                showPieChartButton.classList.remove('hidden');
+                showUtilitiesDetailButton.classList.add('hidden');
+            } else if (currentView === 'expenses') {
+                toggleChartButton.classList.remove('hidden');
+                showPieChartButton.classList.remove('hidden');
+                if (selectedCategoryId === 'utilities' && !isYoYView && !isPieChartSelected) {
+                    showUtilitiesDetailButton.classList.remove('hidden');
+                } else {
+                    showUtilitiesDetailButton.classList.add('hidden');
+                }
+            }
+
+
+            yoyGrowthP3vsP2 = calculateMonthlyYoYGrowth(currentPeriods[2].data, currentPeriods[1].data);
+            updateSummaryCards(selectedPeriodIndex); 
+
+            if (isPieChartSelected) {
+                monthlyChartContainer.classList.add('hidden'); 
+                pieChartsSection.classList.remove('hidden'); 
+                chartTitleElement.classList.add('hidden'); 
+
+                if (currentView === 'sales') {
+                    pieChartSectionMainTitle.textContent = 'สัดส่วนรายได้ตามหมวดหมู่';
+                    revenuePieChartCanvas.classList.remove('hidden'); 
+                    revenuePieChartTitleElement.classList.remove('hidden'); 
+                    expensePieChartCanvas.classList.add('hidden'); 
+                    expensePieChartTitleElement.classList.add('hidden'); 
+                    if (expensePieChart) {
+                        expensePieChart.destroy();
+                        expensePieChart = null; 
+                    }
+                    const revenueColors = ['#4CAF50', '#8BC34A', '#CDDC39', '#FFEB3B', '#FFA726', '#FF7043'];
+                    revenuePieChart = updatePieChart(selectedPeriodIndex, {
+                        canvas: revenuePieChartCanvas,
+                        titleElement: revenuePieChartTitleElement,
+                        chartInstance: revenuePieChart,
+                        dataSource: allSalesData,
+                        categories: salesCategories,
+                        colors: revenueColors,
+                        titlePrefix: 'สัดส่วนรายได้'
+                    });
+                    updatePieChartTable(selectedPeriodIndex, revenueColors); 
+                } else if (currentView === 'expenses') {
+                    pieChartSectionMainTitle.textContent = 'สัดส่วนค่าใช้จ่ายตามหมวดหมู่';
+                    revenuePieChartCanvas.classList.add('hidden'); 
+                    revenuePieChartTitleElement.classList.add('hidden'); 
+                    expensePieChartCanvas.classList.remove('hidden'); 
+                    expensePieChartTitleElement.classList.remove('hidden'); 
+                    if (revenuePieChart) {
+                        revenuePieChart.destroy();
+                        revenuePieChart = null; 
+                    }
+                    const expenseColors = ['#F44336', '#FF9800', '#FFC107', '#FFEB3B', '#CDDC39', '#8BC34A', '#4CAF50', '#00BCD4', '#2196F3', '#3F51B5']; 
+                    expensePieChart = updatePieChart(selectedPeriodIndex, {
+                        canvas: expensePieChartCanvas,
+                        titleElement: expensePieChartTitleElement,
+                        chartInstance: expensePieChart, 
+                        dataSource: allExpensesData,
+                        categories: expenseCategories,
+                        colors: expenseColors,
+                        titlePrefix: 'สัดส่วนค่าใช้จ่าย'
+                    });
+                    updatePieChartTable(selectedPeriodIndex, expenseColors); 
+                }
+                
+            } else {
+                monthlyChartContainer.classList.remove('hidden'); 
+                pieChartsSection.classList.add('hidden'); 
+                chartTitleElement.classList.remove('hidden'); 
+                pieChartDetailTableContainer.classList.add('hidden'); 
+
+                if (revenuePieChart) {
+                    revenuePieChart.destroy();
+                    revenuePieChart = null;
+                }
+                if (expensePieChart) {
+                    expensePieChart.destroy();
+                    expensePieChart = null;
+                }
+
+                revenuePieChartCanvas.classList.add('hidden');
+                revenuePieChartTitleElement.classList.add('hidden');
+                expensePieChartCanvas.classList.add('hidden');
+                expensePieChartTitleElement.classList.add('hidden');
+
+                if (isYoYView) {
+                    createYoYChart();
+                } else {
+                    createMainChart();
+                }
+            }
+        };
+
+        // ===================================
+        // 6. EVENT LISTENERS
+        // ===================================
+
+        showSalesButton.addEventListener('click', () => {
+            if (currentView === 'sales') return;
+            currentView = 'sales';
+            setActiveButton(showSalesButton);
+            initializeCategoryDropdown();
+            updateDashboard(); 
+        });
+        showExpensesButton.addEventListener('click', () => {
+            if (currentView === 'expenses') return;
+            currentView = 'expenses';
+            setActiveButton(showExpensesButton);
+            initializeCategoryDropdown();
+            updateDashboard(); 
+        });
+        showEBITDAButton.addEventListener('click', () => {
+            if (currentView === 'ebitda') return;
+            currentView = 'ebitda';
+            isPieChartSelected = false; 
+            isUtilitiesDetailedView = false;
+            isYoYView = false;
+            setActiveButton(showEBITDAButton);
+            initializeCategoryDropdown();
+            updateDashboard();
+        });
+        showCompareButton.addEventListener('click', () => {
+            if (currentView === 'compare') return;
+            currentView = 'compare';
+            isPieChartSelected = false; 
+            isUtilitiesDetailedView = false;
+            isYoYView = false;
+            setActiveButton(showCompareButton);
+            initializeCategoryDropdown();
+            updateDashboard();
+        });
+
+
+        toggleChartButton.addEventListener('click', () => {
+            isYoYView = !isYoYView; 
+            isUtilitiesDetailedView = false; 
+            isPieChartSelected = false; 
+            updateDashboard(); 
+        });
+
+        showPieChartButton.addEventListener('click', () => {
+            isPieChartSelected = !isPieChartSelected; 
+            isYoYView = false; 
+            isUtilitiesDetailedView = false; 
+            updateDashboard(); 
+        });
+
+        showUtilitiesDetailButton.addEventListener('click', () => {
+            isUtilitiesDetailedView = !isUtilitiesDetailedView; 
+            isYoYView = false; isPieChartSelected = false; 
+            updateDashboard(); 
+        });
+
+        categorySelect.addEventListener('change', updateDashboard);
+        periodLengthSelect.addEventListener('change', updateDashboard);
+        
+        periodSelect.addEventListener('change', () => {
+            const selectedPeriodIndex = parseInt(periodSelect.value);
+            updateSummaryCards(selectedPeriodIndex);
+            mainHeaderPeriodInfoElement.textContent = `ข้อมูล${currentView === 'ebitda' ? 'EBITDA' : (currentView === 'sales' ? 'รายได้' : (currentView === 'expenses' ? 'ค่าใช้จ่าย' : 'เปรียบเทียบ'))}รายเดือน (${currentPeriods[selectedPeriodIndex].displayLabel})`;
+            
+            if (isPieChartSelected) {
+                if (currentView === 'sales') {
+                    const revenueColors = ['#4CAF50', '#8BC34A', '#CDDC39', '#FFEB3B', '#FFA726', '#FF7043'];
+                    revenuePieChart = updatePieChart(selectedPeriodIndex, {
+                        canvas: revenuePieChartCanvas,
+                        titleElement: revenuePieChartTitleElement,
+                        chartInstance: revenuePieChart, 
+                        dataSource: allSalesData,
+                        categories: salesCategories,
+                        colors: revenueColors,
+                        titlePrefix: 'สัดส่วนรายได้'
+                    });
+                    updatePieChartTable(selectedPeriodIndex, revenueColors); 
+                } else if (currentView === 'expenses') {
+                    const expenseColors = ['#F44336', '#FF9800', '#FFC107', '#FFEB3B', '#CDDC39', '#8BC34A', '#4CAF50', '#00BCD4', '#2196F3', '#3F51B5'];
+                    expensePieChart = updatePieChart(selectedPeriodIndex, {
+                        canvas: expensePieChartCanvas,
+                        titleElement: expensePieChartTitleElement,
+                        chartInstance: expensePieChart, 
+                        dataSource: allExpensesData,
+                        categories: expenseCategories,
+                        colors: expenseColors,
+                        titlePrefix: 'สัดส่วนค่าใช้จ่าย'
+                    });
+                    updatePieChartTable(selectedPeriodIndex, expenseColors); 
+                }
+                
+            } else if (isYoYView) {
+                createYoYChart();
+            } else {
+                createMainChart();
+            }
+        });
+
+        // ===================================
+        // 7. INITIALIZATION
+        // ===================================
+
+        periodLengthOptions.forEach(optData => { const opt = document.createElement('option'); opt.value = optData.id; opt.textContent = optData.name; if (optData.id === '7_months_oct_apr') opt.selected = true; periodLengthSelect.appendChild(opt); });
+        setActiveButton(showSalesButton); 
+        initializeCategoryDropdown();
+        updateDashboard(); 
+    </script>
+</body>
+</html>
